@@ -141,10 +141,14 @@ const cmpEntry = (a, b) => {
   }
   return a[1] - b[1]; // a word that prefixes another comes first
 };
-const consider = (e) => {
+// Takes the fields separately so a word that cannot make the ten (the
+// common case when most distinct words occur once or twice) is rejected
+// by its count alone, without allocating an entry array for it.
+const consider = (count, len, start, pack) => {
+  if (top.length === 10 && count < top[9][0]) return;
+  const e = [count, len, start, pack];
   if (top.length === 10) {
     const worst = top[9];
-    if (e[0] < worst[0]) return;
     if (e[0] === worst[0] && cmpEntry(e, worst) > 0) return;
   }
   let p = top.length;
@@ -161,9 +165,10 @@ const consider = (e) => {
 
 for (let u = 0; u < used.length; u++) {
   const o = used[u] * 4;
-  consider([tab[o + 2], tab[o + 1], tab[o] - 1, 0]);
+  consider(tab[o + 2], tab[o + 1], tab[o] - 1, 0);
 }
 for (const idx of usedShort) {
+  if (top.length === 10 && short[idx] < top[9][0]) continue;
   let len, code;
   if (idx < 26) {
     len = 1;
@@ -185,7 +190,7 @@ for (const idx of usedShort) {
   }
   for (let k = len - 1; k >= 0; k--) pack = (pack << 8) | (96 + digs[k]);
   pack <<= (3 - len) * 8;
-  consider([short[idx], len, -1, pack]);
+  consider(short[idx], len, -1, pack);
 }
 
 let out = '';
